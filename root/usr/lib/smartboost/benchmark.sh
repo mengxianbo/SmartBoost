@@ -68,7 +68,7 @@ sb_report_delta() {
 	}' "$before" "$after"
 }
 
-sb_iperf() {
+sb_iperf_bidir() {\n\tiperf3 -c "$1" --bidir -t "$2" -J\n}\n\nsb_iperf() {
 	mode="$1"
 	server="$2"
 	duration="$3"
@@ -95,14 +95,18 @@ sb_benchmark() {
 	echo "请确保服务端由你控制、链路空闲，并确认套餐/网络允许该流量。"
 	before="$SB_STATE/benchmark.before"
 	after="$SB_STATE/benchmark.after"
-	sb_snapshot "$before"
 	echo "=== 优化前：上传基线 ==="
 	up_json="$(sb_iperf upload "$server" "$duration")" || { echo "上传基线失败，未应用优化。"; return 1; }
 	up_before="$(sb_rate "$up_json" '@.end.sum_sent.bits_per_second')"
 	echo "=== 优化前：下载基线 ==="
 	down_json="$(sb_iperf download "$server" "$duration")" || { echo "下载基线失败，未应用优化。"; return 1; }
 	down_before="$(sb_rate "$down_json" '@.end.sum_received.bits_per_second')"
-	[ "$up_before" -gt 0 ] && [ "$down_before" -gt 0 ] || { echo "基线结果无效，未应用优化。"; return 1; }
+	echo "=== 优化前：双向并发基线（iperf3 --bidir）==="
+	bidir_json="$(sb_iperf_bidir "$server" "$duration")" || { echo "需要支持 --bidir 的 iperf3 3.7+，双向基线失败，未应用优化。"; return 1; }
+	bidir_up_before="$(sb_rate "$bidir_json" '@.end.sum_sent.bits_per_second')"
+	bidir_down_before="$(sb_rate "$bidir_json" '@.end.sum_received.bits_per_second')"
+	[ "$up_before" -gt 0 ] && [ "$down_before" -gt 0 ] && [ "$bidir_up_before" -gt 0 ] && [ "$bidir_down_before" -gt 0 ] || { echo "基线结果无效，未应用优化。"; return 1; }
+	sb_snapshot "$before"
 	echo "基线上传：$((up_before / 1000000)) Mbps；基线下载：$((down_before / 1000000)) Mbps"
 	echo "=== 应用 SmartBoost 候选优化 ==="
 	sb_apply || { echo "优化应用失败。"; return 1; }
@@ -112,15 +116,19 @@ sb_benchmark() {
 	echo "=== 优化后：下载复测 ==="
 	down_json="$(sb_iperf download "$server" "$duration")" || { echo "下载复测失败，执行回滚。"; sb_rollback; return 1; }
 	down_after="$(sb_rate "$down_json" '@.end.sum_received.bits_per_second')"
+	echo "=== 优化后：双向并发复测 ==="
+	bidir_json="$(sb_iperf_bidir "$server" "$duration")" || { echo "双向复测失败，执行回滚。"; sb_rollback; return 1; }
+	bidir_up_after="$(sb_rate "$bidir_json" '@.end.sum_sent.bits_per_second')"
+	bidir_down_after="$(sb_rate "$bidir_json" '@.end.sum_received.bits_per_second')"
 	sb_snapshot "$after"
 	sb_report_delta "$before" "$after"
 	echo "=== A/B 结果 ==="
 	echo "上传：$((up_before / 1000000)) -> $((up_after / 1000000)) Mbps"
-	echo "下载：$((down_before / 1000000)) -> $((down_after / 1000000)) Mbps"
+	echo "下载：$((down_before / 1000000)) -> $((down_after / 1000000)) Mbps"\n\techo "双向上传：$((bidir_up_before / 1000000)) -> $((bidir_up_after / 1000000)) Mbps"\n\techo "双向下载：$((bidir_down_before / 1000000)) -> $((bidir_down_after / 1000000)) Mbps"
 	# Require >=2% gain in both directions to keep changes; otherwise restore.
-	if [ "$up_after" -ge $((up_before * 102 / 100)) ] && [ "$down_after" -ge $((down_before * 102 / 100)) ]; then
+	if [ "$up_after" -ge $((up_before * 102 / 100)) ] && [ "$down_after" -ge $((down_before * 102 / 100)) ] && [ "$bidir_up_after" -ge $((bidir_up_before * 102 / 100)) ] && [ "$bidir_down_after" -ge $((bidir_down_before * 102 / 100)) ]; then
 		echo "结果：上传和下载均达到至少 2% 的提升门槛，保留本次优化。"
-		echo "$up_before $up_after $down_before $down_after" > "$SB_STATE/benchmark.result"
+		echo "$up_before $up_after $down_before $down_after $bidir_up_before $bidir_up_after $bidir_down_before $bidir_down_after" > "$SB_STATE/benchmark.result"
 	else
 		echo "结果：未能证明上传和下载均提升至少 2%，自动回滚本次参数。"
 		sb_rollback
