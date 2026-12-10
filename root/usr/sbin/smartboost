@@ -1,0 +1,53 @@
+#!/bin/sh
+
+LIB=/usr/lib/smartboost
+STATE=/var/run/smartboost
+mkdir -p "$STATE"
+
+. "$LIB/detect.sh"
+. "$LIB/optimizer.sh"
+. "$LIB/rollback.sh"
+[ -r "$LIB/performance.sh" ] && . "$LIB/performance.sh"
+
+usage() {
+	echo "用法：smartboost {detect|status|performance|apply|rollback}"
+}
+
+case "$1" in
+	detect)
+		sb_detect
+		sb_status
+		;;
+	performance)
+		sb_detect
+		sb_status
+		sb_performance
+		;;
+	status)
+		sb_detect
+		sb_status
+		if [ -s "$STATE/sysctl.changed" ]; then
+			echo "优化状态：已应用"
+			echo "已记录修改参数数量：$(wc -l < "$STATE/sysctl.changed" | tr -d ' ')"
+		else
+			echo "优化状态：尚未应用或没有需要修改的参数"
+			echo "已记录修改参数数量：0"
+		fi
+		;;
+	apply)
+		# auto_apply 仅控制开机自动应用，不限制用户手动操作。
+		[ "$(uci -q get smartboost.main.enabled)" = "1" ] || {
+			echo "SmartBoost：插件当前处于禁用状态，请先启用插件。"
+			exit 0
+		}
+		sb_detect
+		sb_apply
+		;;
+	rollback)
+		sb_rollback
+		;;
+	*)
+		usage
+		exit 2
+		;;
+esac
