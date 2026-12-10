@@ -13,6 +13,12 @@ sb_performance() {
 		wan_if="$(printf '%s' "$wan_status" | jsonfilter -e '@.l3_device' 2>/dev/null)"
 		[ -n "$wan_if" ] || wan_if="$(printf '%s' "$wan_status" | jsonfilter -e '@.device' 2>/dev/null)"
 	fi
+	# Bypass routers may not define a logical network.interface.wan.
+	# In that case inspect the device used by the active default route.
+	if [ -z "$wan_if" ]; then
+		default_route="$(ip route show default 2>/dev/null | head -n 1)"
+		wan_if="$(printf '%s\\n' "$default_route" | awk '{for (i=1; i<=NF; i++) if ($i=="dev") {print $(i+1); exit}}')"
+	fi
 
 	echo "=== 宽带与转发性能检测（只读）==="
 	case "$wan_if" in
