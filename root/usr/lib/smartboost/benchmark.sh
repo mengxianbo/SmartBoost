@@ -68,7 +68,11 @@ sb_report_delta() {
 	}' "$before" "$after"
 }
 
-sb_iperf_bidir() {\n\tiperf3 -c "$1" --bidir -t "$2" -J\n}\n\nsb_iperf() {
+sb_iperf_bidir() {
+	iperf3 -c "$1" --bidir -t "$2" -J
+}
+
+sb_iperf() {
 	mode="$1"
 	server="$2"
 	duration="$3"
@@ -124,7 +128,9 @@ sb_benchmark() {
 	sb_report_delta "$before" "$after"
 	echo "=== A/B 结果 ==="
 	echo "上传：$((up_before / 1000000)) -> $((up_after / 1000000)) Mbps"
-	echo "下载：$((down_before / 1000000)) -> $((down_after / 1000000)) Mbps"\n\techo "双向上传：$((bidir_up_before / 1000000)) -> $((bidir_up_after / 1000000)) Mbps"\n\techo "双向下载：$((bidir_down_before / 1000000)) -> $((bidir_down_after / 1000000)) Mbps"
+	echo "下载：$((down_before / 1000000)) -> $((down_after / 1000000)) Mbps"
+	echo "双向上传：$((bidir_up_before / 1000000)) -> $((bidir_up_after / 1000000)) Mbps"
+	echo "双向下载：$((bidir_down_before / 1000000)) -> $((bidir_down_after / 1000000)) Mbps"
 	# Require >=2% gain in both directions to keep changes; otherwise restore.
 	if [ "$up_after" -ge $((up_before * 102 / 100)) ] && [ "$down_after" -ge $((down_before * 102 / 100)) ] && [ "$bidir_up_after" -ge $((bidir_up_before * 102 / 100)) ] && [ "$bidir_down_after" -ge $((bidir_down_before * 102 / 100)) ]; then
 		echo "结果：上传和下载均达到至少 2% 的提升门槛，保留本次优化。"
