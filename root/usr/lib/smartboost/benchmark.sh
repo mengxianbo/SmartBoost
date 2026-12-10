@@ -1,7 +1,7 @@
 #!/bin/sh
 # Controlled router-originated throughput A/B test. Requires a reachable iperf3 server.
 SB_STATE=${SB_STATE:-/var/run/smartboost}
-SB_PROC_ROOT=${SB_PROC_ROOT:-/proc}
+SB_PROC_FS=${SB_PROC_FS:-/proc}
 SB_SYS_ROOT=${SB_SYS_ROOT:-/sys}
 
 sb_rate() {
@@ -15,13 +15,17 @@ sb_snapshot() {
 	out="$1"
 	{
 		echo '[cpu]'
-		grep '^cpu[0-9]' "$SB_PROC_ROOT/stat" 2>/dev/null || true
+		grep '^cpu[0-9]' "$SB_PROC_FS/stat" 2>/dev/null || true
 		echo '[softnet]'
-		cat "$SB_PROC_ROOT/net/softnet_stat" 2>/dev/null || true
+		cat "$SB_PROC_FS/net/softnet_stat" 2>/dev/null || true
 		echo '[iface]'
-		for f in "$SB_SYS_ROOT"/class/net/*/statistics/{rx_packets,tx_packets,rx_dropped,tx_dropped,rx_errors,tx_errors}; do
-			[ -r "$f" ] || continue
-			printf '%s %s\n' "$f" "$(cat "$f" 2>/dev/null)"
+		for iface in "$SB_SYS_ROOT"/class/net/*; do
+			[ -d "$iface/statistics" ] || continue
+			for counter in rx_packets tx_packets rx_dropped tx_dropped rx_errors tx_errors; do
+				f="$iface/statistics/$counter"
+				[ -r "$f" ] || continue
+				printf '%s %s\n' "$f" "$(cat "$f" 2>/dev/null)"
+			done
 		done
 	} > "$out"
 }
@@ -29,26 +33,39 @@ sb_snapshot() {
 sb_report_delta() {
 	before="$1"
 	after="$2"
-	echo "=== 负载期间资源计数增量（累计计数差值）==="
+	echo "=== 负载期间资源计数增量 ==="
 	awk '
-		/^\[cpu\]$/ {section="cpu"; next}
-		/^\[softnet\]$/ {section="softnet"; next}
-		/^\[iface\]$/ {section="iface"; next}
-		section=="cpu" && /^cpu[0-9]/ {
-			id=$1; total=0; for(i=2;i<=NF;i++) total+=$i; cpu[id]=total
+	function hx(s, i, n, c) {
+		n=0
+		for(i=1;i<=length(s);i++) {
+			c=index("0123456789abcdef",tolower(substr(s,i,1)))-1
+			if(c<0) return 0
+			n=n*16+c
 		}
-		section=="softnet" {
-			for(i=1;i<=NF;i++) {v[i]=strtonum("0x"$i)}
-			drop+=v[2]; squeeze+=v[3]
+		return n
+	}
+	FNR==1 {file++}
+	/^\[cpu\]$/ {section="cpu"; next}
+	/^\[softnet\]$/ {section="softnet"; next}
+	/^\[iface\]$/ {section="iface"; next}
+	section=="cpu" && /^cpu[0-9]/ {
+		id=$1; total=0; for(i=2;i<=NF;i++) total+=$i
+		idle=$5+$6; ct[file,id]=total; ci[file,id]=idle; next
+	}
+	section=="softnet" {
+		drop[file]+=hx($2); squeeze[file]+=hx($3); next
+	}
+	section=="iface" {net[file,$1]=$2; next}
+	END {
+		for(cpu in ct) {
+			if((1,cpu) in ct && (2,cpu) in ct) {
+				dt=ct[2,cpu]-ct[1,cpu]; di=ci[2,cpu]-ci[1,cpu]
+				if(dt>0) printf "CPU %s 忙碌率：%.1f%%\n",cpu,100*(dt-di)/dt
+			}
 		}
-		section=="iface" {iface[$1]=$2}
-		END {
-			for(id in cpu) printf "CPU %s 总计数：%s\n",id,cpu[id]
-			printf "softnet 当前采样累计 dropped=%s time_squeeze=%s\n",drop,squeeze
-			for(k in iface) printf "%s=%s\n",k,iface[k]
-		}
-	' "$after" 2>/dev/null || true
-	echo "CPU/接口/softnet 原始采样已保存到 $SB_STATE（可用于前后对照）。"
+		printf "softnet dropped 增量：%.0f；time_squeeze 增量：%.0f\n",drop[2]-drop[1],squeeze[2]-squeeze[1]
+		for(k in net) if((1,k) in net && (2,k) in net) printf "%s 增量：%.0f\n",k,net[2,k]-net[1,k]
+	}' "$before" "$after"
 }
 
 sb_iperf() {
