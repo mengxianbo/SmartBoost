@@ -6,7 +6,7 @@ SB_CHANGED="$SB_STATE/sysctl.changed"
 
 sb_rollback() {
 	[ -r "$SB_CHANGED" ] || {
-		echo "SmartBoost: no active SmartBoost changes found."
+		echo "SmartBoost：没有发现需要恢复的优化记录。"
 		return 0
 	}
 	restored=0
@@ -30,5 +30,5 @@ sb_rollback() {
 		fi
 	done < "$SB_CHANGED"
 	rm -f "$SB_STATE/sysctl.changed" "$SB_STATE/sysctl.before"
-	echo "SmartBoost: rollback finished; restored=$restored skipped=$skipped."
+	echo "SmartBoost：回滚完成，已恢复 $restored 项，跳过 $skipped 项（参数已变化或不可写）。"
 }
