@@ -1,0 +1,32 @@
+<%+header%>
+<h2><%:SmartBoost 智能加速%></h2>
+<p><%:自动识别系统环境，并仅应用内核支持且可回滚的保守优化。%></p>
+<div class="cbi-map">
+	<div class="cbi-section">
+		<div class="cbi-section-node">
+			<pre id="sb-status"><%+cbi/valueheader%><%=luci.sys.exec("/usr/sbin/smartboost status 2>/dev/null")%><%+cbi/valuefooter%></pre>
+			<div class="cbi-page-actions">
+				<button class="btn" onclick="sbAction('detect')"><%:重新检测%></button>
+				<button class="btn cbi-button-positive" onclick="sbAction('apply')"><%:立即应用优化%></button>
+				<button class="btn cbi-button-negative" onclick="sbAction('rollback')"><%:恢复优化前参数%></button>
+			</div>
+			<pre id="sb-output"></pre>
+		</div>
+	</div>
+</div>
+<script type="text/javascript">
+function sbAction(action) {
+	var xhr = new XMLHttpRequest();
+	xhr.open("POST", "<%=url('admin/system/smartboost/action')%>", true);
+	xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+	xhr.onreadystatechange = function() {
+		if (xhr.readyState === 4) {
+			document.getElementById("sb-output").textContent = xhr.responseText;
+			if (action === "detect" || action === "apply" || action === "rollback")
+				window.setTimeout(function(){ location.reload(); }, 500);
+		}
+	};
+	xhr.send("action=" + encodeURIComponent(action));
+}
+</script>
+<%+footer%>
