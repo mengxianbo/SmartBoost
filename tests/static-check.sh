@@ -6,6 +6,7 @@ for file in \
 	"$ROOT/root/usr/sbin/smartboost" \
 	"$ROOT/root/usr/lib/smartboost/detect.sh" \
 	"$ROOT/root/usr/lib/smartboost/performance.sh" \
+	"$ROOT/root/usr/lib/smartboost/benchmark.sh" \
 	"$ROOT/root/usr/lib/smartboost/optimizer.sh" \
 	"$ROOT/root/usr/lib/smartboost/rollback.sh" \
 	"$ROOT/root/etc/init.d/smartboost" \
@@ -30,6 +31,9 @@ grep -Fq '共享宿主机内核' "$ROOT/root/usr/lib/smartboost/optimizer.sh"
 grep -Fq '内核参数调优权限：' "$ROOT/root/usr/lib/smartboost/detect.sh"
 grep -Fq '优化状态：已应用' "$ROOT/root/usr/sbin/smartboost"
 grep -Fq 'performance)' "$ROOT/root/usr/sbin/smartboost"
+grep -Fq 'benchmark)' "$ROOT/root/usr/sbin/smartboost"
+grep -Fq 'iperf3' "$ROOT/root/usr/lib/smartboost/benchmark.sh"
+grep -Fq '自动回滚本次参数' "$ROOT/root/usr/lib/smartboost/benchmark.sh"
 grep -Fq '宽带瓶颈检测' "$ROOT/luasrc/view/smartboost/status.htm"
 grep -Fq '本检测不会主动产生测速流量' "$ROOT/root/usr/lib/smartboost/performance.sh"
 grep -Fq '网卡驱动：' "$ROOT/root/usr/lib/smartboost/performance.sh"

@@ -26,7 +26,7 @@ The LuCI manual apply action works when the main service is enabled, even if aut
 
 No universal setting guarantees higher throughput. The optimizer uses conservative values and must be benchmarked on each device.
 
-## Tests
+## Throughput A/B benchmark\n\nInstall `iperf3` and `jsonfilter` on the router, start `iperf3 -s` on a reachable server you control, then run `smartboost benchmark SERVER [SECONDS]` (5-30 seconds). The command measures router-originated upload and download before and after the existing conservative sysctl candidate tuning. It keeps changes only when both directions improve by at least 2%; otherwise it invokes rollback. This generates real traffic and consumes bandwidth. It is not a forwarded LAN-client benchmark: true LAN-to-WAN forwarding requires wired iperf3 endpoints on both sides of the router. A single A/B run is noisy and must be repeated under controlled conditions.\n\nThe current candidate optimizer remains deliberately limited to three queue/backlog sysctls; no CPU overclock, IRQ affinity, offload changes, forced BBR, or WAN/LAN/firewall/DNS changes are made. The benchmark does not yet autonomously tune those subsystems.\n\n## Tests
 
 GitHub Actions runs shell and Lua syntax checks plus a behavioral test using a temporary fake procfs tree. The behavioral test verifies RAM-based queue tuning and confirms rollback does not overwrite a later administrator change. These tests do not replace OpenWrt SDK builds or real-device/network testing.
 
