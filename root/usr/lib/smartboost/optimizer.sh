@@ -9,9 +9,9 @@ sb_sysctl_set() {
 	value="$2"
 	path="/proc/sys/$(echo "$key" | tr '.' '/')"
 	[ -r "$path" ] && [ -w "$path" ] || return 0
-	grep -Fqx "$key " "$SB_CHANGED" 2>/dev/null && return 0
+	grep -Fq "$key " "$SB_CHANGED" 2>/dev/null && return 0
 	old="$(cat "$path" 2>/dev/null)" || return 0
-	# Save the original value before the first change. Never overwrite an earlier snapshot.
+	# Keep the first observed value as the rollback baseline.
 	if ! grep -Fq "$key " "$SB_BACKUP" 2>/dev/null; then
 		printf '%s %s\n' "$key" "$old" >> "$SB_BACKUP"
 	fi
@@ -23,8 +23,9 @@ sb_sysctl_set() {
 sb_apply() {
 	mkdir -p "$SB_STATE"
 	: > "$SB_CHANGED"
-	# Conservative baseline: only tune values that exist and can be restored.
-	# Do not force congestion-control modules or alter interface/offload settings.
+	# Conservative baseline. Unsupported or read-only knobs are skipped.
+	# Interface offloads, routes, firewall, DNS, CPU governor and IRQ affinity
+	# are intentionally outside the automatic profile.
 	sb_sysctl_set net.ipv4.tcp_syncookies 1
 	sb_sysctl_set net.ipv4.tcp_timestamps 1
 	sb_sysctl_set net.ipv4.tcp_sack 1
