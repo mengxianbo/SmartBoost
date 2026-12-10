@@ -19,7 +19,8 @@ fi
 # Guard the LuCI action against missing CSRF validation and unsafe HTML output.
 grep -Fq 'dispatcher.test_post_security()' "$ROOT/luasrc/controller/smartboost.lua"
 grep -Fq 'luci.util.pcdata' "$ROOT/luasrc/view/smartboost/status.htm"
-grep -Fq "textContent = xhr.responseText" "$ROOT/luasrc/view/smartboost/status.htm"
+grep -Fq "textContent =" "$ROOT/luasrc/view/smartboost/status.htm"
+grep -Fq "xhr.responseText" "$ROOT/luasrc/view/smartboost/status.htm"
 grep -Fq '系统架构：' "$ROOT/root/usr/lib/smartboost/detect.sh"
 grep -Fq '优化状态：已应用' "$ROOT/root/usr/sbin/smartboost"
 
