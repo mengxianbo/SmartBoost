@@ -4,7 +4,7 @@ SmartBoost is an adaptive performance-tuning LuCI application for OpenWrt.
 
 ## Goals
 
-- Detect OpenWrt release, kernel, CPU architecture, memory, interfaces and virtualization/container hints.
+- Identify OpenWrt releases and common OpenWrt-derived distributions, kernel, CPU architecture, init system, memory, physical/virtual/container runtime (PVE/KVM/QEMU, VMware, VirtualBox, Hyper-V, Xen, LXC, Docker and Podman where detectable), interfaces and drivers. Detection is capability-based; unavailable or hidden host information is reported as unknown rather than guessed.\n- Distinguish main-router candidates from bypass-router/default-gateway candidates using the active WAN interface and default route; role detection is advisory and never rewrites network configuration.
 - Inspect the WAN link, negotiated interface speed, MTU, link state, interface error/drop counters, CPU frequency and network soft-interrupt counters.
 - Select only optimizations supported by the running kernel and available privileges.
 - Apply conservative, reversible network and system tuning.
