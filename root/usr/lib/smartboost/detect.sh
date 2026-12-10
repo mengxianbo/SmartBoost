@@ -174,6 +174,8 @@ sb_status() {
 	printf '默认路由：%s\n' "${DEFAULT_ROUTE:-未检测到}"
 	printf 'WAN 设备：%s\n' "${WAN_DEV:-未检测到}"
 	printf 'ethtool 支持：%s；tc 支持：%s\n' "$ETHTOOL_AVAILABLE" "$TC_AVAILABLE"
+	printf '内核参数调优权限：%s\n' "\${SYSCTL_TUNING_AVAILABLE:-未知}"
+	printf '调优权限说明：%s\n' "\${SYSCTL_TUNING_REASON:-未知}"
 	printf '当前 TCP 拥塞控制：%s\n' "$TCP_CC"
 	printf '内核可用拥塞控制算法：%s\n' "$TCP_CC_AVAILABLE"
 }
