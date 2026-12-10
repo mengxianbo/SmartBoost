@@ -4,7 +4,8 @@ SmartBoost is an adaptive performance-tuning LuCI application for OpenWrt.
 
 ## Goals
 
-- Identify OpenWrt releases and common OpenWrt-derived distributions, kernel, CPU architecture, init system, memory, physical/virtual/container runtime (PVE/KVM/QEMU, VMware, VirtualBox, Hyper-V, Xen, LXC, Docker and Podman where detectable), interfaces and drivers. Detection is capability-based; unavailable or hidden host information is reported as unknown rather than guessed.\n- Distinguish main-router candidates from bypass-router/default-gateway candidates using the active WAN interface and default route; role detection is advisory and never rewrites network configuration.
+- Identify OpenWrt releases and common OpenWrt-derived distributions, kernel, CPU architecture, init system, memory, physical/virtual/container runtime (PVE/KVM/QEMU, VMware, VirtualBox, Hyper-V, Xen, LXC, Docker and Podman where detectable), interfaces and drivers. Detection is capability-based; unavailable or hidden host information is reported as unknown rather than guessed.
+- Distinguish main-router candidates from bypass-router/default-gateway candidates using the active WAN interface and default route; role detection is advisory and never rewrites network configuration.
 - Inspect the WAN link, negotiated interface speed, MTU, link state, interface error/drop counters, CPU frequency and network soft-interrupt counters.
 - Select only optimizations supported by the running kernel and available privileges.
 - Apply conservative, reversible network and system tuning.
@@ -26,7 +27,19 @@ The LuCI manual apply action works when the main service is enabled, even if aut
 
 No universal setting guarantees higher throughput. The optimizer uses conservative values and must be benchmarked on each device.
 
-## Throughput A/B benchmark\n\nInstall `iperf3` and `jsonfilter` on the router, start `iperf3 -s` on a reachable server you control, then run `smartboost benchmark SERVER [SECONDS]` (5-30 seconds). The command measures router-originated upload and download before and after the existing conservative sysctl candidate tuning. It keeps changes only when both directions improve by at least 2%; otherwise it invokes rollback. This generates real traffic and consumes bandwidth. It is not a forwarded LAN-client benchmark: true LAN-to-WAN forwarding requires wired iperf3 endpoints on both sides of the router. A single A/B run is noisy and must be repeated under controlled conditions.\n\nThe current candidate optimizer remains deliberately limited to three queue/backlog sysctls; no CPU overclock, IRQ affinity, offload changes, forced BBR, or WAN/LAN/firewall/DNS changes are made. The benchmark does not yet autonomously tune those subsystems.\n\n## Throughput A/B benchmark\n\nInstall `iperf3` (3.7 or later with `--bidir`) and `jsonfilter` on the router. Start `iperf3 -s` on a reachable server you control, then run `smartboost benchmark SERVER [SECONDS]` (5-30 seconds). The test uses real bandwidth; run it on an otherwise idle wired path. It captures per-core CPU busy percentage, softnet dropped/time_squeeze deltas and interface packet/error/drop deltas during the post-tuning load. Existing SmartBoost changes must be rolled back before a new A/B run. A single run is noisy and should be repeated.\n\nThe candidate optimizer is still deliberately conservative and currently adjusts only three RAM-tiered queue/backlog sysctls. It does not yet dynamically tune IRQ affinity, offloads, CPU frequency or congestion control. A positive A/B result is required before retaining those candidate settings.\n\n## Tests
+## Throughput A/B benchmark
+
+Install `iperf3` and `jsonfilter` on the router, start `iperf3 -s` on a reachable server you control, then run `smartboost benchmark SERVER [SECONDS]` (5-30 seconds). The command measures router-originated upload and download before and after the existing conservative sysctl candidate tuning. It keeps changes only when both directions improve by at least 2%; otherwise it invokes rollback. This generates real traffic and consumes bandwidth. It is not a forwarded LAN-client benchmark: true LAN-to-WAN forwarding requires wired iperf3 endpoints on both sides of the router. A single A/B run is noisy and must be repeated under controlled conditions.
+
+The current candidate optimizer remains deliberately limited to three queue/backlog sysctls; no CPU overclock, IRQ affinity, offload changes, forced BBR, or WAN/LAN/firewall/DNS changes are made. The benchmark does not yet autonomously tune those subsystems.
+
+## Throughput A/B benchmark
+
+Install `iperf3` (3.7 or later with `--bidir`) and `jsonfilter` on the router. Start `iperf3 -s` on a reachable server you control, then run `smartboost benchmark SERVER [SECONDS]` (5-30 seconds). The test uses real bandwidth; run it on an otherwise idle wired path. It captures per-core CPU busy percentage, softnet dropped/time_squeeze deltas and interface packet/error/drop deltas during the post-tuning load. Existing SmartBoost changes must be rolled back before a new A/B run. A single run is noisy and should be repeated.
+
+The candidate optimizer is still deliberately conservative and currently adjusts only three RAM-tiered queue/backlog sysctls. It does not yet dynamically tune IRQ affinity, offloads, CPU frequency or congestion control. A positive A/B result is required before retaining those candidate settings.
+
+## Tests
 
 GitHub Actions runs shell and Lua syntax checks plus a behavioral test using a temporary fake procfs tree. The behavioral test verifies RAM-based queue tuning and confirms rollback does not overwrite a later administrator change. These tests do not replace OpenWrt SDK builds or real-device/network testing.
 
