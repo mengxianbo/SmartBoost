@@ -75,15 +75,51 @@ jobs:
           set -eu
           make package/luci-app-smartboost/compile V=s
 
-      - name: Verify generated IPK
+      - name: Verify generated IPK contents and permissions
         run: |
           set -eu
           mapfile -t packages < <(find sdk/bin -type f -name 'luci-app-smartboost_*.ipk')
           test "${#packages[@]}" -gt 0
           mkdir -p package-inspection
           for package in "${packages[@]}"; do
-            echo "Found package: $package"
-            ar t "$package"
+            echo "Inspecting package: $package"
+            file "$package"
+            tar -tzf "$package" > package-inspection/archive-members.txt
+            grep -qx 'control.tar.gz' package-inspection/archive-members.txt
+            grep -qx 'data.tar.gz' package-inspection/archive-members.txt
+
+            tar -xOzf "$package" control.tar.gz | tar -tzf - > package-inspection/control-members.txt
+            tar -xOzf "$package" data.tar.gz | tar -tzf - > package-inspection/data-members.txt
+
+            required_paths=(
+              './etc/config/smartboost'
+              './etc/init.d/smartboost'
+              './etc/uci-defaults/90-smartboost'
+              './usr/sbin/smartboost'
+              './usr/lib/smartboost/detect.sh'
+              './usr/lib/smartboost/optimizer.sh'
+              './usr/lib/smartboost/rollback.sh'
+              './usr/lib/lua/luci/controller/smartboost.lua'
+              './usr/lib/lua/luci/view/smartboost/status.htm'
+            )
+            for required in "${required_paths[@]}"; do
+              grep -Fxq "$required" package-inspection/data-members.txt || {
+                echo "Missing package path: $required" >&2
+                exit 1
+              }
+            done
+
+            tar -xOzf "$package" data.tar.gz | tar -tvzf - | tee package-inspection/data-permissions.txt
+            grep -E '^-rwxr-xr-x.*(etc/init.d/smartboost|etc/uci-defaults/90-smartboost|usr/sbin/smartboost)
+
+      - name: Upload IPK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: smartboost-${{ matrix.name }}-openwrt-24.10.8
+          path: package-inspection/*.ipk
+          if-no-files-found: error
+          retention-days: 14
+ package-inspection/data-permissions.txt
             cp "$package" package-inspection/
           done
 
