@@ -32,6 +32,10 @@ grep -Fq '优化状态：已应用' "$ROOT/root/usr/sbin/smartboost"
 grep -Fq 'performance)' "$ROOT/root/usr/sbin/smartboost"
 grep -Fq '宽带瓶颈检测' "$ROOT/luasrc/view/smartboost/status.htm"
 grep -Fq '本检测不会主动产生测速流量' "$ROOT/root/usr/lib/smartboost/performance.sh"
+grep -Fq '网卡驱动：' "$ROOT/root/usr/lib/smartboost/performance.sh"
+grep -Fq '网卡中断' "$ROOT/root/usr/lib/smartboost/performance.sh"
+grep -Fq 'softnet dropped/time_squeeze' "$ROOT/root/usr/lib/smartboost/performance.sh"
+grep -Fq '累计错误/丢弃计数不代表当前仍在丢包' "$ROOT/root/usr/lib/smartboost/performance.sh"
 sh -n "$ROOT/root/usr/lib/smartboost/performance.sh"
 
 # Verify that environment detection now emits Chinese labels.
