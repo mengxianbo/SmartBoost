@@ -102,6 +102,8 @@ jobs:
               'usr/lib/smartboost/detect.sh'
               'usr/lib/smartboost/optimizer.sh'
               'usr/lib/smartboost/rollback.sh'
+              'usr/lib/smartboost/performance.sh'
+              'usr/lib/smartboost/benchmark.sh'
               'usr/lib/lua/luci/controller/smartboost.lua'
               'usr/lib/lua/luci/view/smartboost/status.htm'
             )

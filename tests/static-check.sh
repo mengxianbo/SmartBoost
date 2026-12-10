@@ -5,6 +5,8 @@ ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
 for file in \
 	"$ROOT/root/usr/sbin/smartboost" \
 	"$ROOT/root/usr/lib/smartboost/detect.sh" \
+	"$ROOT/root/usr/lib/smartboost/performance.sh" \
+	"$ROOT/root/usr/lib/smartboost/benchmark.sh" \
 	"$ROOT/root/usr/lib/smartboost/optimizer.sh" \
 	"$ROOT/root/usr/lib/smartboost/rollback.sh" \
 	"$ROOT/root/etc/init.d/smartboost" \
@@ -22,11 +24,40 @@ grep -Fq 'luci.util.pcdata' "$ROOT/luasrc/view/smartboost/status.htm"
 grep -Fq "textContent =" "$ROOT/luasrc/view/smartboost/status.htm"
 grep -Fq "xhr.responseText" "$ROOT/luasrc/view/smartboost/status.htm"
 grep -Fq '系统架构：' "$ROOT/root/usr/lib/smartboost/detect.sh"
+grep -Fq '路由角色判断：' "$ROOT/root/usr/lib/smartboost/detect.sh"
+grep -Fq '虚拟化/容器类型：' "$ROOT/root/usr/lib/smartboost/detect.sh"
+grep -Fq '旁路由/普通网关候选' "$ROOT/root/usr/lib/smartboost/detect.sh"
+grep -Fq '共享宿主机内核' "$ROOT/root/usr/lib/smartboost/optimizer.sh"
+grep -Fq '内核参数调优权限：' "$ROOT/root/usr/lib/smartboost/detect.sh"
 grep -Fq '优化状态：已应用' "$ROOT/root/usr/sbin/smartboost"
+grep -Fq 'performance)' "$ROOT/root/usr/sbin/smartboost"
+grep -Fq 'benchmark)' "$ROOT/root/usr/sbin/smartboost"
+grep -Fq 'iperf3' "$ROOT/root/usr/lib/smartboost/benchmark.sh"
+grep -Fq '自动回滚本次参数' "$ROOT/root/usr/lib/smartboost/benchmark.sh"
+grep -Fq '宽带瓶颈检测' "$ROOT/luasrc/view/smartboost/status.htm"
+grep -Fq '本检测不会主动产生测速流量' "$ROOT/root/usr/lib/smartboost/performance.sh"
+grep -Fq '网卡驱动：' "$ROOT/root/usr/lib/smartboost/performance.sh"
+grep -Fq '网卡中断' "$ROOT/root/usr/lib/smartboost/performance.sh"
+grep -Fq 'softnet dropped/time_squeeze' "$ROOT/root/usr/lib/smartboost/performance.sh"
+grep -Fq '累计错误/丢弃计数不代表当前仍在丢包' "$ROOT/root/usr/lib/smartboost/performance.sh"
+sh -n "$ROOT/root/usr/lib/smartboost/performance.sh"
 
 # Verify that environment detection now emits Chinese labels.
 . "$ROOT/root/usr/lib/smartboost/detect.sh"
 ARCH="x86_64"
+ARCH_FAMILY="x86_64"
+OS_NAME="测试 OpenWrt"
+OS_ID="openwrt"
+OS_VERSION="24.10.8"
+INIT_SYSTEM="procd"
+OPENWRT_REVISION="测试修订"
+CONTAINER="否/未检测到"
+VIRT_VENDOR="KVM/QEMU"
+ROUTER_ROLE="主路由候选"
+DEFAULT_ROUTE="default via 192.0.2.1 dev eth0"
+WAN_DEV="eth0"
+ETHTOOL_AVAILABLE="否"
+TC_AVAILABLE="否"
 KERNEL="6.6.1"
 RELEASE="24.10.8"
 TARGET="x86/64"
@@ -57,6 +88,9 @@ printf '100\n' > "$SB_PROC_ROOT/net/core/netdev_max_backlog"
 printf '128\n' > "$SB_PROC_ROOT/net/core/somaxconn"
 printf '256\n' > "$SB_PROC_ROOT/net/ipv4/tcp_max_syn_backlog"
 MEM_TOTAL=1048576
+CONTAINER="否/未检测到"
+SYSCTL_TUNING_AVAILABLE="是"
+SYSCTL_TUNING_REASON="测试环境允许"
 . "$ROOT/root/usr/lib/smartboost/optimizer.sh"
 . "$ROOT/root/usr/lib/smartboost/rollback.sh"
 sb_apply >/dev/null
@@ -82,4 +116,17 @@ sb_rollback >/dev/null
 [ ! -e "$SB_STATE/sysctl.changed" ]
 [ ! -e "$SB_STATE/sysctl.before" ]
 
-echo "SmartBoost static, Chinese output, and rollback tests passed."
+# Containers share the host kernel: tuning must be skipped even if procfs appears writable.
+rm -rf "$SB_STATE"
+printf '100\n' > "$SB_PROC_ROOT/net/core/netdev_max_backlog"
+printf '128\n' > "$SB_PROC_ROOT/net/core/somaxconn"
+printf '256\n' > "$SB_PROC_ROOT/net/ipv4/tcp_max_syn_backlog"
+CONTAINER="是"
+SYSCTL_TUNING_AVAILABLE="是"
+sb_apply > "$TMP/container-output"
+grep -Fq '共享宿主机内核' "$TMP/container-output"
+[ "$(cat "$SB_PROC_ROOT/net/core/netdev_max_backlog")" = "100" ]
+[ "$(cat "$SB_PROC_ROOT/net/core/somaxconn")" = "128" ]
+[ "$(cat "$SB_PROC_ROOT/net/ipv4/tcp_max_syn_backlog")" = "256" ]
+
+echo "SmartBoost static, Chinese output, container safety, and rollback tests passed."

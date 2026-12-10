@@ -6,7 +6,7 @@ LUCI_PKGARCH:=all
 
 PKG_NAME:=luci-app-smartboost
 PKG_VERSION:=0.1.0
-PKG_RELEASE:=2
+PKG_RELEASE:=6
 PKG_LICENSE:=MIT
 PKG_LICENSE_FILES:=LICENSE
 
@@ -45,6 +45,8 @@ define Package/luci-app-smartboost/install
 	$(INSTALL_DATA) ./root/usr/lib/smartboost/detect.sh $(1)/usr/lib/smartboost/detect.sh
 	$(INSTALL_DATA) ./root/usr/lib/smartboost/optimizer.sh $(1)/usr/lib/smartboost/optimizer.sh
 	$(INSTALL_DATA) ./root/usr/lib/smartboost/rollback.sh $(1)/usr/lib/smartboost/rollback.sh
+	$(INSTALL_DATA) ./root/usr/lib/smartboost/performance.sh $(1)/usr/lib/smartboost/performance.sh
+	$(INSTALL_DATA) ./root/usr/lib/smartboost/benchmark.sh $(1)/usr/lib/smartboost/benchmark.sh
 endef
 
 $(eval $(call BuildPackage,luci-app-smartboost))
