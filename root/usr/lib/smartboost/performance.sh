@@ -17,7 +17,7 @@ sb_performance() {
 	# In that case inspect the device used by the active default route.
 	if [ -z "$wan_if" ]; then
 		default_route="$(ip route show default 2>/dev/null | head -n 1)"
-		wan_if="$(printf '%s\\n' "$default_route" | awk '{for (i=1; i<=NF; i++) if ($i=="dev") {print $(i+1); exit}}')"
+		wan_if="$(printf '%s\n' "$default_route" | awk '{for (i=1; i<=NF; i++) if ($i=="dev") {print $(i+1); exit}}')"
 	fi
 
 	echo "=== 宽带与转发性能检测（只读）==="
@@ -25,7 +25,7 @@ sb_performance() {
 		*[!A-Za-z0-9_.:-]*|'') wan_if="" ;;
 	esac
 	if [ -z "$wan_if" ] || [ ! -d "/sys/class/net/$wan_if" ]; then
-		echo "WAN 接口：未能自动识别，请检查 network.interface.wan"
+		echo "WAN/默认出口设备：未能自动识别，请检查路由配置"
 	else
 		echo "WAN 接口：$wan_if"
 		for item in operstate carrier mtu tx_queue_len speed duplex; do

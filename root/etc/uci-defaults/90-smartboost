@@ -1,9 +1,0 @@
-#!/bin/sh
-uci -q get smartboost.main >/dev/null || {
-	uci set smartboost.main='smartboost'
-	uci set smartboost.main.enabled='1'
-	uci set smartboost.main.auto_apply='1'
-	uci set smartboost.main.profile='auto'
-	uci commit smartboost
-}
-exit 0
