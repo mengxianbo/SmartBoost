@@ -94,7 +94,7 @@ sb_performance() {
 		esac
 	fi
 	echo "提示：累计错误/丢弃计数不代表当前仍在丢包；请比较两次采样增量。"
-	echo "提示：softnet dropped/time_squeeze 为累计值；持续增长才支持 CPU/软中断处理压力判断。"
+	echo "提示：softnet dropped/time_squeeze 累计计数；持续增长才支持 CPU/软中断处理压力判断。"
 	echo "提示：网卡链路速率不等于运营商套餐速率；CPU 频率和中断计数也不能单独证明转发瓶颈。"
 	echo "本检测不会主动产生测速流量，也不会修改 WAN、路由、防火墙、卸载或 CPU 调频设置。"
 }
