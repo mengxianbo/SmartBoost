@@ -31,4 +31,4 @@ A release package will be provided after CI and device testing. Do not install d
 
 ## License
 
-Apache-2.0
+MIT
