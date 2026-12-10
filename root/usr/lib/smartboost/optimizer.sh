@@ -32,6 +32,16 @@ sb_sysctl_raise() {
 }
 
 sb_apply() {
+	if [ "$CONTAINER" = "是" ]; then
+		echo "SmartBoost：检测到容器环境，默认不修改共享宿主机内核参数。"
+		echo "如需调优，请在宿主机上运行 SmartBoost 并完成独立验证。"
+		return 0
+	fi
+	if [ "${SYSCTL_TUNING_AVAILABLE:-是}" != "是" ]; then
+		echo "SmartBoost：当前环境未通过内核参数写入能力检查，跳过调优。"
+		echo "原因：${SYSCTL_TUNING_REASON:-能力不可用}"
+		return 0
+	fi
 	mkdir -p "$SB_STATE"
 	: >> "$SB_BACKUP"
 	: >> "$SB_CHANGED"

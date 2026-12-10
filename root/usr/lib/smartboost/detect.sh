@@ -135,6 +135,18 @@ sb_detect() {
 	[ -r /proc/sys/net/ipv4/tcp_available_congestion_control ] && TCP_CC_AVAILABLE="$(cat /proc/sys/net/ipv4/tcp_available_congestion_control)" || TCP_CC_AVAILABLE="未知"
 	ETHTOOL_AVAILABLE="否"; command -v ethtool >/dev/null 2>&1 && ETHTOOL_AVAILABLE="是"
 	TC_AVAILABLE="否"; command -v tc >/dev/null 2>&1 && TC_AVAILABLE="是"
+	SYSCTL_TUNING_AVAILABLE="否"
+	SYSCTL_TUNING_REASON="目标内核参数不可写或未检测"
+	if [ "$CONTAINER" = "是" ]; then
+		SYSCTL_TUNING_REASON="检测到容器环境，共享宿主机内核，默认禁止自动修改内核参数"
+	elif [ -r /proc/sys/net/core/netdev_max_backlog ] && [ -w /proc/sys/net/core/netdev_max_backlog ] &&
+		[ -r /proc/sys/net/core/somaxconn ] && [ -w /proc/sys/net/core/somaxconn ] &&
+		[ -r /proc/sys/net/ipv4/tcp_max_syn_backlog ] && [ -w /proc/sys/net/ipv4/tcp_max_syn_backlog ]; then
+		SYSCTL_TUNING_AVAILABLE="是"
+		SYSCTL_TUNING_REASON="目标参数存在且当前进程具备写权限"
+	else
+		SYSCTL_TUNING_REASON="一个或多个目标参数不存在或当前进程无写权限"
+	fi
 	export ARCH ARCH_FAMILY KERNEL RELEASE TARGET OPENWRT_RELEASE OPENWRT_REVISION OS_ID OS_NAME OS_VERSION INIT_SYSTEM BOARD CPU_MODEL CPU_COUNT MEM_TOTAL MEM_TOTAL_MB VIRT CONTAINER VIRT_VENDOR DMI_VENDOR DMI_PRODUCT NET_IFACES NET_DRIVERS TCP_CC TCP_CC_AVAILABLE WAN_DEV DEFAULT_DEV DEFAULT_ROUTE ROUTER_ROLE ROUTE_MODE ETHTOOL_AVAILABLE TC_AVAILABLE
 }
 

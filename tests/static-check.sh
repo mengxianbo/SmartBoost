@@ -26,6 +26,8 @@ grep -Fq '系统架构：' "$ROOT/root/usr/lib/smartboost/detect.sh"
 grep -Fq '路由角色判断：' "$ROOT/root/usr/lib/smartboost/detect.sh"
 grep -Fq '虚拟化/容器类型：' "$ROOT/root/usr/lib/smartboost/detect.sh"
 grep -Fq '旁路由/普通网关候选' "$ROOT/root/usr/lib/smartboost/detect.sh"
+grep -Fq '共享宿主机内核' "$ROOT/root/usr/lib/smartboost/optimizer.sh'
+grep -Fq '内核参数调优权限：' "$ROOT/root/usr/lib/smartboost/detect.sh"
 grep -Fq '优化状态：已应用' "$ROOT/root/usr/sbin/smartboost"
 grep -Fq 'performance)' "$ROOT/root/usr/sbin/smartboost"
 grep -Fq '宽带瓶颈检测' "$ROOT/luasrc/view/smartboost/status.htm"
@@ -78,6 +80,9 @@ printf '100\n' > "$SB_PROC_ROOT/net/core/netdev_max_backlog"
 printf '128\n' > "$SB_PROC_ROOT/net/core/somaxconn"
 printf '256\n' > "$SB_PROC_ROOT/net/ipv4/tcp_max_syn_backlog"
 MEM_TOTAL=1048576
+CONTAINER="否/未检测到"
+SYSCTL_TUNING_AVAILABLE="是"
+SYSCTL_TUNING_REASON="测试环境允许"
 . "$ROOT/root/usr/lib/smartboost/optimizer.sh"
 . "$ROOT/root/usr/lib/smartboost/rollback.sh"
 sb_apply >/dev/null
@@ -103,4 +108,17 @@ sb_rollback >/dev/null
 [ ! -e "$SB_STATE/sysctl.changed" ]
 [ ! -e "$SB_STATE/sysctl.before" ]
 
-echo "SmartBoost static, Chinese output, and rollback tests passed."
+# Containers share the host kernel: tuning must be skipped even if procfs appears writable.
+rm -rf "$SB_STATE"
+printf '100\\n' > "$SB_PROC_ROOT/net/core/netdev_max_backlog"
+printf '128\\n' > "$SB_PROC_ROOT/net/core/somaxconn"
+printf '256\\n' > "$SB_PROC_ROOT/net/ipv4/tcp_max_syn_backlog"
+CONTAINER="是"
+SYSCTL_TUNING_AVAILABLE="是"
+sb_apply > "$TMP/container-output"
+grep -Fq '共享宿主机内核' "$TMP/container-output"
+[ "$(cat "$SB_PROC_ROOT/net/core/netdev_max_backlog")" = "100" ]
+[ "$(cat "$SB_PROC_ROOT/net/core/somaxconn")" = "128" ]
+[ "$(cat "$SB_PROC_ROOT/net/ipv4/tcp_max_syn_backlog")" = "256" ]
+
+echo "SmartBoost static, Chinese output, container safety, and rollback tests passed."
