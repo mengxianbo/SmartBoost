@@ -55,7 +55,7 @@ sb_report_delta() {
 	section=="softnet" {
 		drop[file]+=hx($2); squeeze[file]+=hx($3); next
 	}
-	section=="iface" {net[file,$1]=$2; next}
+	section=="iface" {net[file,$1]=$2; netkeys[$1]=1; next}
 	END {
 		for(cpu in cpus) {
 			if(((1 SUBSEP cpu) in ct) && ((2 SUBSEP cpu) in ct)) {
@@ -132,7 +132,7 @@ sb_benchmark() {
 	else
 		echo "结果：未能证明上传和下载均提升至少 2%，自动回滚本次参数。"
 		sb_rollback
-		echo "$up_before $up_after $down_before $down_after" > "$SB_STATE/benchmark.result"
+		echo "$up_before $up_after $down_before $down_after $bidir_up_before $bidir_up_after $bidir_down_before $bidir_down_after" > "$SB_STATE/benchmark.result"
 	fi
 	echo "注意：单轮 A/B 会受公网波动影响；正式判断请在相同有线链路、相近时段重复多轮。"
 	echo "本模式测量路由器本机网络栈；要测真正 LAN-WAN 转发，需在 LAN 与 WAN 两侧各放置有线 iperf3 端点。"
