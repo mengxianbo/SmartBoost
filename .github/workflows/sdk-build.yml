@@ -55,8 +55,9 @@ jobs:
       - name: Stage SmartBoost package in SDK
         run: |
           set -eu
-          mkdir -p sdk/package/luci-app-smartboost
-          tar --exclude=.git --exclude=.github -cf - . | tar -xf - -C sdk/package/luci-app-smartboost
+          package_dir="$GITHUB_WORKSPACE/sdk/package/luci-app-smartboost"
+          mkdir -p "$package_dir"
+          cp -a Makefile LICENSE root luasrc "$package_dir/"
 
       - name: Build IPK with matching OpenWrt SDK
         working-directory: sdk
