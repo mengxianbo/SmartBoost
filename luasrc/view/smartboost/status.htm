@@ -4,7 +4,7 @@
 <div class="cbi-map">
 	<div class="cbi-section">
 		<div class="cbi-section-node">
-			<pre id="sb-status"><%+cbi/valueheader%><%=luci.sys.exec("/usr/sbin/smartboost status 2>/dev/null")%><%+cbi/valuefooter%></pre>
+			<pre id="sb-status"><%=luci.sys.exec("/usr/sbin/smartboost status 2>/dev/null")%></pre>
 			<div class="cbi-page-actions">
 				<button class="btn" onclick="sbAction('detect')"><%:重新检测%></button>
 				<button class="btn cbi-button-positive" onclick="sbAction('apply')"><%:立即应用优化%></button>
@@ -22,11 +22,11 @@ function sbAction(action) {
 	xhr.onreadystatechange = function() {
 		if (xhr.readyState === 4) {
 			document.getElementById("sb-output").textContent = xhr.responseText;
-			if (action === "detect" || action === "apply" || action === "rollback")
+			if (xhr.status === 200)
 				window.setTimeout(function(){ location.reload(); }, 500);
 		}
 	};
-	xhr.send("action=" + encodeURIComponent(action));
+	xhr.send("token=" + encodeURIComponent("<%=token%>") + "&action=" + encodeURIComponent(action));
 }
 </script>
 <%+footer%>
