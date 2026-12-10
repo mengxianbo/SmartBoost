@@ -71,6 +71,15 @@ sb_rollback >/dev/null
 [ "$(cat "$SB_PROC_ROOT/net/core/netdev_max_backlog")" = "100" ]
 [ "$(cat "$SB_PROC_ROOT/net/core/somaxconn")" = "777" ]
 [ "$(cat "$SB_PROC_ROOT/net/ipv4/tcp_max_syn_backlog")" = "256" ]
+# A skipped entry must remain available for a later safe retry.
+[ -s "$SB_STATE/sysctl.changed" ]
+[ "$(wc -l < "$SB_STATE/sysctl.changed" | tr -d ' ')" = "1" ]
+[ -s "$SB_STATE/sysctl.before" ]
+# If the current value later matches SmartBoost's applied value, retry restores it.
+printf '1024\\n' > "$SB_PROC_ROOT/net/core/somaxconn"
+sb_rollback >/dev/null
+[ "$(cat "$SB_PROC_ROOT/net/core/somaxconn")" = "128" ]
 [ ! -e "$SB_STATE/sysctl.changed" ]
+[ ! -e "$SB_STATE/sysctl.before" ]
 
 echo "SmartBoost static, Chinese output, and rollback tests passed."
