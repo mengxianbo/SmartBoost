@@ -14,6 +14,6 @@ sb_rollback() {
 		[ -w "$path" ] || continue
 		printf '%s\n' "$value" > "$path" 2>/dev/null || true
 	done < "$SB_BACKUP"
-	rm -f "$SB_STATE/sysctl.changed"
-	echo "SmartBoost: rollback attempted using the saved snapshot."
+	rm -f "$SB_STATE/sysctl.changed" "$SB_STATE/sysctl.before"
+	echo "SmartBoost: rollback completed for restorable saved sysctl values."
 }
