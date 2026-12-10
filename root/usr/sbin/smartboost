@@ -20,10 +20,21 @@ case "$1" in
 		sb_detect
 		echo
 		sb_status
+		if [ -s "$STATE/sysctl.changed" ]; then
+			echo "optimization_state=applied"
+			echo "changed_sysctls=$(wc -l < "$STATE/sysctl.changed" | tr -d ' ')"
+		else
+			echo "optimization_state=not-applied"
+			echo "changed_sysctls=0"
+		fi
 		;;
 	apply)
-		[ "$(uci -q get smartboost.main.enabled)" = "1" ] || exit 0
-		[ "$(uci -q get smartboost.main.auto_apply)" = "1" ] || exit 0
+		# auto_apply is a boot/service policy, not a manual-action gate.
+		# The LuCI "apply now" action must work when auto_apply is disabled.
+		[ "$(uci -q get smartboost.main.enabled)" = "1" ] || {
+			echo "SmartBoost: disabled in UCI; enable the service before applying."
+			exit 0
+		}
 		sb_detect
 		sb_apply
 		;;
