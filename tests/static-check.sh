@@ -16,6 +16,36 @@ if command -v luac >/dev/null 2>&1; then
 	luac -p "$ROOT/luasrc/controller/smartboost.lua"
 fi
 
+# Guard the LuCI action against missing CSRF validation and unsafe HTML output.
+grep -Fq 'dispatcher.test_post_security()' "$ROOT/luasrc/controller/smartboost.lua"
+grep -Fq 'luci.util.pcdata' "$ROOT/luasrc/view/smartboost/status.htm"
+grep -Fq "textContent = xhr.responseText" "$ROOT/luasrc/view/smartboost/status.htm"
+grep -Fq '系统架构：' "$ROOT/root/usr/lib/smartboost/detect.sh"
+grep -Fq '优化状态：已应用' "$ROOT/root/usr/sbin/smartboost"
+
+# Verify that environment detection now emits Chinese labels.
+. "$ROOT/root/usr/lib/smartboost/detect.sh"
+ARCH="x86_64"
+KERNEL="6.6.1"
+RELEASE="24.10.8"
+TARGET="x86/64"
+BOARD="测试设备"
+CPU_MODEL="测试 CPU"
+CPU_COUNT=4
+MEM_TOTAL=1048576
+MEM_TOTAL_MB=1024
+VIRT="虚拟机环境"
+DMI_VENDOR="测试厂商"
+DMI_PRODUCT="测试型号"
+NET_IFACES="eth0"
+NET_DRIVERS="eth0:virtio_net"
+TCP_CC="cubic"
+TCP_CC_AVAILABLE="reno cubic"
+status_output="$(sb_status)"
+printf '%s\n' "$status_output" | grep -Fq '系统架构：x86_64'
+printf '%s\n' "$status_output" | grep -Fq '运行环境：虚拟机环境'
+printf '%s\n' "$status_output" | grep -Fq '物理内存：1024 MB'
+
 # Exercise optimizer and rollback against a temporary fake procfs tree.
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
@@ -42,4 +72,4 @@ sb_rollback >/dev/null
 [ "$(cat "$SB_PROC_ROOT/net/ipv4/tcp_max_syn_backlog")" = "256" ]
 [ ! -e "$SB_STATE/sysctl.changed" ]
 
-echo "SmartBoost static and rollback tests passed."
+echo "SmartBoost static, Chinese output, and rollback tests passed."
