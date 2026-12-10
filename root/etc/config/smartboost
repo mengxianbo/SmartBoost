@@ -1,0 +1,5 @@
+config smartboost 'main'
+	option enabled '1'
+	option auto_apply '1'
+	option profile 'auto'
+	option log_level 'info'
