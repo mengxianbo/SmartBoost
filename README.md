@@ -17,9 +17,17 @@ SmartBoost is an adaptive performance-tuning LuCI application for OpenWrt.
 
 ## Safety model
 
-SmartBoost does not change WAN/LAN addresses, routes, firewall rules, DNS configuration, offload settings, CPU frequency governors or IRQ affinity automatically. It only changes a small allowlist of runtime sysctl values when the kernel exposes the setting and the current value can be backed up. Unsupported settings are skipped. Rollback restores the captured values.
+SmartBoost does not change WAN/LAN addresses, routes, firewall rules, DNS configuration, offload settings, CPU frequency governors or IRQ affinity automatically. It only changes a small allowlist of runtime sysctl values when the kernel exposes the setting and the current value can be backed up. Unsupported settings are skipped.
+
+The optimizer only raises values below its conservative RAM-based target; it never lowers a higher existing value. After writing, it reads the value back and records the observed result. Rollback restores a value only when it still matches the value SmartBoost applied, so a later administrator change is not overwritten. The snapshot is runtime state under `/var/run/smartboost`; a reboot clears it, while runtime sysctl values also return to the system's boot-time configuration.
+
+The LuCI manual apply action works when the main service is enabled, even if automatic startup application is disabled. The `auto_apply` option controls only boot/service startup behavior.
 
 No universal setting guarantees higher throughput. The optimizer uses conservative values and must be benchmarked on each device.
+
+## Tests
+
+GitHub Actions runs shell and Lua syntax checks plus a behavioral test using a temporary fake procfs tree. The behavioral test verifies RAM-based queue tuning and confirms rollback does not overwrite a later administrator change. These tests do not replace OpenWrt SDK builds or real-device/network testing.
 
 ## Package layout
 
@@ -27,7 +35,7 @@ This repository is an OpenWrt package feed-style source tree. Build it with the 
 
 ## Install
 
-A release package will be provided after CI and device testing. Do not install development snapshots on production routers.
+A release package will be provided after SDK build and device testing. Do not install development snapshots on production routers.
 
 ## License
 
