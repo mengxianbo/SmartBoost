@@ -1,0 +1,37 @@
+#!/bin/sh
+
+LIB=/usr/lib/smartboost
+STATE=/var/run/smartboost
+mkdir -p "$STATE"
+
+. "$LIB/detect.sh"
+. "$LIB/optimizer.sh"
+. "$LIB/rollback.sh"
+
+usage() {
+	echo "Usage: smartboost {detect|status|apply|rollback}"
+}
+
+case "$1" in
+	detect)
+		sb_detect
+		;;
+	status)
+		sb_detect
+		echo
+		sb_status
+		;;
+	apply)
+		[ "$(uci -q get smartboost.main.enabled)" = "1" ] || exit 0
+		[ "$(uci -q get smartboost.main.auto_apply)" = "1" ] || exit 0
+		sb_detect
+		sb_apply
+		;;
+	rollback)
+		sb_rollback
+		;;
+	*)
+		usage
+		exit 2
+		;;
+esac
