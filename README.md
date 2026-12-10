@@ -5,6 +5,7 @@ SmartBoost is an adaptive performance-tuning LuCI application for OpenWrt.
 ## Goals
 
 - Detect OpenWrt release, kernel, CPU architecture, memory, interfaces and virtualization/container hints.
+- Inspect the WAN link, negotiated interface speed, MTU, link state, interface error/drop counters, CPU frequency and network soft-interrupt counters.
 - Select only optimizations supported by the running kernel and available privileges.
 - Apply conservative, reversible network and system tuning.
 - Preserve the existing network topology, firewall, DHCP and DNS configuration.
@@ -17,7 +18,7 @@ SmartBoost is an adaptive performance-tuning LuCI application for OpenWrt.
 
 ## Safety model
 
-SmartBoost does not change WAN/LAN addresses, routes, firewall rules, DNS configuration, offload settings, CPU frequency governors or IRQ affinity automatically. It only changes a small allowlist of runtime sysctl values when the kernel exposes the setting and the current value can be backed up. Unsupported settings are skipped.
+The WAN performance report is read-only: it does not generate benchmark traffic or change WAN/LAN addresses, routes, firewall rules, DNS configuration, offload settings, CPU frequency governors or IRQ affinity. Link negotiation speed is not the ISP plan rate or measured Internet throughput. A real throughput benchmark must be run separately over a wired client under controlled conditions. It only changes a small allowlist of runtime sysctl values when the kernel exposes the setting and the current value can be backed up. Unsupported settings are skipped.
 
 The optimizer only raises values below its conservative RAM-based target; it never lowers a higher existing value. After writing, it reads the value back and records the observed result. Rollback restores a value only when it still matches the value SmartBoost applied, so a later administrator change is not overwritten. The snapshot is runtime state under `/var/run/smartboost`; a reboot clears it, while runtime sysctl values also return to the system's boot-time configuration.
 

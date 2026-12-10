@@ -7,15 +7,21 @@ mkdir -p "$STATE"
 . "$LIB/detect.sh"
 . "$LIB/optimizer.sh"
 . "$LIB/rollback.sh"
+[ -r "$LIB/performance.sh" ] && . "$LIB/performance.sh"
 
 usage() {
-	echo "用法：smartboost {detect|status|apply|rollback}"
+	echo "用法：smartboost {detect|status|performance|apply|rollback}"
 }
 
 case "$1" in
 	detect)
 		sb_detect
 		sb_status
+		;;
+	performance)
+		sb_detect
+		sb_status
+		sb_performance
 		;;
 	status)
 		sb_detect

@@ -15,9 +15,8 @@ function action()
 	local sys = require "luci.sys"
 	local dispatcher = require "luci.dispatcher"
 	local act = http.formvalue("action")
-	local allowed = { detect = true, apply = true, rollback = true }
+	local allowed = { detect = true, performance = true, apply = true, rollback = true }
 
-	-- LuCI's dispatcher validates both POST and the session CSRF token.
 	if not dispatcher.test_post_security() then
 		return
 	end

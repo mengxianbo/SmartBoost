@@ -23,6 +23,10 @@ grep -Fq "textContent =" "$ROOT/luasrc/view/smartboost/status.htm"
 grep -Fq "xhr.responseText" "$ROOT/luasrc/view/smartboost/status.htm"
 grep -Fq '系统架构：' "$ROOT/root/usr/lib/smartboost/detect.sh"
 grep -Fq '优化状态：已应用' "$ROOT/root/usr/sbin/smartboost"
+grep -Fq 'performance)' "$ROOT/root/usr/sbin/smartboost"
+grep -Fq '宽带瓶颈检测' "$ROOT/luasrc/view/smartboost/status.htm"
+grep -Fq '本检测不会主动产生测速流量' "$ROOT/root/usr/lib/smartboost/performance.sh"
+sh -n "$ROOT/root/usr/lib/smartboost/performance.sh"
 
 # Verify that environment detection now emits Chinese labels.
 . "$ROOT/root/usr/lib/smartboost/detect.sh"
