@@ -26,7 +26,7 @@ sb_sysctl_raise() {
 		esac
 		printf '%s %s %s\n' "$key" "$old" "$actual" >> "$SB_CHANGED"
 		if [ "$actual" -ne "$target" ] 2>/dev/null; then
-			echo "SmartBoost: kernel accepted $key=$actual (requested $target)."
+			echo "内核将 $key 设置为 $actual（目标值 $target），已记录实际值。"
 		fi
 	fi
 }
@@ -55,8 +55,8 @@ sb_apply() {
 	sb_sysctl_raise net.ipv4.tcp_max_syn_backlog "$syn_target"
 
 	if [ -s "$SB_CHANGED" ]; then
-		echo "SmartBoost: applied and verified supported RAM-aware queue tuning."
+		echo "SmartBoost：已应用并验证当前内核支持的内存自适应队列优化参数。"
 	else
-		echo "SmartBoost: no supported sysctl values required changes."
+		echo "SmartBoost：当前环境无需修改参数，或内核不支持可调整的目标参数。"
 	fi
 }
