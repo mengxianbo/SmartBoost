@@ -59,8 +59,18 @@ jobs:
           mkdir -p "$package_dir"
           cp -a Makefile LICENSE root luasrc "$package_dir/"
 
+      - name: Initialize non-interactive SDK configuration
+        working-directory: sdk
+        env:
+          TERM: xterm
+        run: |
+          set -eu
+          make defconfig
+
       - name: Build IPK with matching OpenWrt SDK
         working-directory: sdk
+        env:
+          TERM: xterm
         run: |
           set -eu
           make package/luci-app-smartboost/compile V=s
