@@ -64,7 +64,7 @@ sb_report_delta() {
 			}
 		}
 		printf "softnet dropped 增量：%.0f；time_squeeze 增量：%.0f\n",drop[2]-drop[1],squeeze[2]-squeeze[1]
-		for(k in net) if(((1 SUBSEP k) in net) && ((2 SUBSEP k) in net)) printf "%s 增量：%.0f\n",k,net[2,k]-net[1,k]
+		for(k in netkeys) if(((1 SUBSEP k) in net) && ((2 SUBSEP k) in net)) printf "%s 增量：%.0f\n",k,net[2,k]-net[1,k]
 	}' "$before" "$after"
 }
 
