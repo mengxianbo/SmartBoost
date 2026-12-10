@@ -110,9 +110,9 @@ sb_rollback >/dev/null
 
 # Containers share the host kernel: tuning must be skipped even if procfs appears writable.
 rm -rf "$SB_STATE"
-printf '100\\n' > "$SB_PROC_ROOT/net/core/netdev_max_backlog"
-printf '128\\n' > "$SB_PROC_ROOT/net/core/somaxconn"
-printf '256\\n' > "$SB_PROC_ROOT/net/ipv4/tcp_max_syn_backlog"
+printf '100\n' > "$SB_PROC_ROOT/net/core/netdev_max_backlog"
+printf '128\n' > "$SB_PROC_ROOT/net/core/somaxconn"
+printf '256\n' > "$SB_PROC_ROOT/net/ipv4/tcp_max_syn_backlog"
 CONTAINER="是"
 SYSCTL_TUNING_AVAILABLE="是"
 sb_apply > "$TMP/container-output"
