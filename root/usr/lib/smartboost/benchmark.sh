@@ -49,7 +49,7 @@ sb_report_delta() {
 	/^\[softnet\]$/ {section="softnet"; next}
 	/^\[iface\]$/ {section="iface"; next}
 	section=="cpu" && /^cpu[0-9]/ {
-		id=$1; total=0; for(i=2;i<=NF;i++) total+=$i
+		id=$1; cpus[id]=1; total=0; for(i=2;i<=NF;i++) total+=$i
 		idle=$5+$6; ct[file,id]=total; ci[file,id]=idle; next
 	}
 	section=="softnet" {
@@ -57,14 +57,14 @@ sb_report_delta() {
 	}
 	section=="iface" {net[file,$1]=$2; next}
 	END {
-		for(cpu in ct) {
-			if((1,cpu) in ct && (2,cpu) in ct) {
+		for(cpu in cpus) {
+			if(((1 SUBSEP cpu) in ct) && ((2 SUBSEP cpu) in ct)) {
 				dt=ct[2,cpu]-ct[1,cpu]; di=ci[2,cpu]-ci[1,cpu]
 				if(dt>0) printf "CPU %s 忙碌率：%.1f%%\n",cpu,100*(dt-di)/dt
 			}
 		}
 		printf "softnet dropped 增量：%.0f；time_squeeze 增量：%.0f\n",drop[2]-drop[1],squeeze[2]-squeeze[1]
-		for(k in net) if((1,k) in net && (2,k) in net) printf "%s 增量：%.0f\n",k,net[2,k]-net[1,k]
+		for(k in net) if(((1 SUBSEP k) in net) && ((2 SUBSEP k) in net)) printf "%s 增量：%.0f\n",k,net[2,k]-net[1,k]
 	}' "$before" "$after"
 }
 
@@ -89,6 +89,7 @@ sb_benchmark() {
 	command -v jsonfilter >/dev/null 2>&1 || { echo "缺少 jsonfilter，无法安全解析 iperf3 JSON。"; return 2; }
 	[ "$CONTAINER" != "是" ] || { echo "容器环境默认禁止自动内核调优；本次只允许手动性能检测。"; return 2; }
 	mkdir -p "$SB_STATE"
+	[ ! -s "$SB_STATE/sysctl.changed" ] || { echo "检测到已有 SmartBoost 调优记录。请先执行 smartboost rollback，再运行基准测试，避免误回滚已有设置。"; return 2; }
 	echo "测试模式：路由器自身到远端 iperf3 服务端；不是两台有线客户端的纯转发测试。"
 	echo "服务器：$server；单方向时长：${duration}s；测试会实际占用带宽。"
 	echo "请确保服务端由你控制、链路空闲，并确认套餐/网络允许该流量。"
