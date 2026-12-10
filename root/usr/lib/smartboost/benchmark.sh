@@ -60,7 +60,7 @@ sb_report_delta() {
 		for(cpu in cpus) {
 			if(((1 SUBSEP cpu) in ct) && ((2 SUBSEP cpu) in ct)) {
 				dt=ct[2,cpu]-ct[1,cpu]; di=ci[2,cpu]-ci[1,cpu]
-				if(dt>0) printf "CPU %s 忙碌率：%.1f%%\n",cpu,100*(dt-di)/dt
+				if(dt>0) {busy=100*(dt-di)/dt; printf "CPU %s 忙碌率：%.1f%%\n",cpu,busy; if(busy>=90) printf "瓶颈提示：CPU %s 在测试窗口接近满载。\n",cpu}
 			}
 		}
 		printf "softnet dropped 增量：%.0f；time_squeeze 增量：%.0f\n",drop[2]-drop[1],squeeze[2]-squeeze[1]
