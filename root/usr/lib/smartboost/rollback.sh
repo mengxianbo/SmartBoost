@@ -1,6 +1,7 @@
 #!/bin/sh
 
-SB_STATE=/var/run/smartboost
+SB_STATE=${SB_STATE:-/var/run/smartboost}
+SB_PROC_ROOT=${SB_PROC_ROOT:-/proc/sys}
 SB_CHANGED="$SB_STATE/sysctl.changed"
 
 sb_rollback() {
@@ -12,13 +13,12 @@ sb_rollback() {
 	skipped=0
 	while IFS=' ' read -r key original applied; do
 		[ -n "$key" ] || continue
-		path="/proc/sys/$(echo "$key" | tr '.' '/')"
+		path="$SB_PROC_ROOT/$(echo "$key" | tr '.' '/')"
 		[ -r "$path" ] && [ -w "$path" ] || {
 			skipped=$((skipped + 1))
 			continue
 		}
 		current="$(cat "$path" 2>/dev/null)"
-		# Do not overwrite administrator or another service's later change.
 		if [ "$current" = "$applied" ]; then
 			if printf '%s\n' "$original" > "$path" 2>/dev/null; then
 				restored=$((restored + 1))
