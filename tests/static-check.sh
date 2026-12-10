@@ -76,7 +76,7 @@ sb_rollback >/dev/null
 [ "$(wc -l < "$SB_STATE/sysctl.changed" | tr -d ' ')" = "1" ]
 [ -s "$SB_STATE/sysctl.before" ]
 # If the current value later matches SmartBoost's applied value, retry restores it.
-printf '1024\\n' > "$SB_PROC_ROOT/net/core/somaxconn"
+printf '1024\n' > "$SB_PROC_ROOT/net/core/somaxconn"
 sb_rollback >/dev/null
 [ "$(cat "$SB_PROC_ROOT/net/core/somaxconn")" = "128" ]
 [ ! -e "$SB_STATE/sysctl.changed" ]
